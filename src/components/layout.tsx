@@ -217,6 +217,19 @@ function StorageWarning() {
   </p>
 }
 
+function SkipToContent({ target }: { target: string }) {
+  return (
+    <a href={`#${target}`} className="sr-only z-[200] rounded-lg bg-slate-900 px-3 py-2 text-sm text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3" onClick={(event) => {
+      const main = document.getElementById(target)
+      if (main) {
+        event.preventDefault()
+        main.focus()
+        main.scrollIntoView()
+      }
+    }}>Skip to content</a>
+  )
+}
+
 export function AppShell() {
   const user = useCurrentUser()
   const { dark, toggle } = useTheme()
@@ -293,7 +306,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen bg-mist text-slate-900 dark:bg-navy-950 dark:text-slate-100">
-      <a href="#workspace-main" className="sr-only z-[200] rounded-lg bg-slate-900 px-3 py-2 text-sm text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
+      <SkipToContent target="workspace-main" />
       <div className="flex">
         {menuOpen && <button type="button" aria-label="Dismiss navigation" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-[2px] lg:hidden" />}
         <aside id="workspace-navigation" className={`workspace-sidebar fixed inset-y-0 left-0 z-50 flex h-dvh w-64 shrink-0 flex-col transform border-r transition-transform duration-300 ease-[cubic-bezier(.22,.8,.24,1)] lg:sticky lg:top-0 lg:translate-x-0 ${menuOpen ? 'visible translate-x-0' : 'invisible -translate-x-full lg:visible'}`} aria-label="Main navigation">
@@ -336,7 +349,7 @@ export function AppShell() {
               <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-amber-600 dark:bg-amber-300" aria-hidden="true" /><Lock className="h-3.5 w-3.5" aria-hidden="true" /> Focus session running — finish it to open other pages. The timer keeps counting.
             </p>
           )}
-          <main id="workspace-main" className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-10"><Suspense fallback={<WorkspaceSkeleton />}><PageTransition id={pathname}><Outlet /></PageTransition></Suspense></main>
+          <main id="workspace-main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-10"><Suspense fallback={<WorkspaceSkeleton />}><PageTransition id={pathname}><Outlet /></PageTransition></Suspense></main>
         </div>
       </div>
 
@@ -368,7 +381,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   const links = [['/features', 'Features'], ['/how-it-works', 'How it works'], ['/about', 'About'], ['/contact', 'Help']]
   return (
     <div className="flex min-h-screen flex-col bg-mist text-slate-900 dark:bg-navy-950 dark:text-slate-100">
-      <a href="#public-main" className="sr-only z-[200] rounded-lg bg-slate-900 px-3 py-2 text-sm text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
+      <SkipToContent target="public-main" />
       <header style={{ viewTransitionName: 'public-header' }} className="sticky top-0 z-40 border-b border-slate-200/80 bg-mist/80 backdrop-blur-md dark:border-white/[0.07] dark:bg-navy-950/80">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
           <Logo />
@@ -388,7 +401,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         </nav>
       </header>
       <StorageWarning />
-      <main id="public-main" className={`flex-1 ${supportsViewTransitions ? '' : 'workspace-enter'}`}>{children}</main>
+      <main id="public-main" tabIndex={-1} className={`flex-1 ${supportsViewTransitions ? '' : 'workspace-enter'}`}>{children}</main>
       <footer className="border-t border-slate-200 dark:border-white/[0.07]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-slate-600 sm:px-6 dark:text-slate-400">
           <span className="flex items-center gap-2.5"><LogoMark className="h-5 w-5" />© 2026 FocusEd AI</span>
