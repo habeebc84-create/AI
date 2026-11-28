@@ -226,7 +226,7 @@ export function TeacherStudents() {
         return (
           <Card key={student.id} className="flex flex-wrap items-center justify-between gap-2 p-4">
             <div><p className="font-semibold">{student.name}</p><p className="text-sm text-slate-500">{student.email} · {student.grade}{linkedParents.length > 0 ? ` · Parent: ${linkedParents.join(', ')}` : ''}</p></div>
-            <div className="flex items-center gap-2"><Badge color="indigo">{done}/{mine.filter((assignment) => assignment.status === 'published').length} submitted</Badge>{linked ? <Badge color="emerald">Parent linked</Badge> : <Button variant="outline" size="sm" onClick={() => openLinkPanel(student.id)}>Link parent</Button>}</div>
+            <div className="flex items-center gap-2"><Badge color="indigo">{done}/{mine.filter((assignment) => assignment.status === 'published').length} submitted</Badge>{linked && <Badge color="emerald">Parent linked</Badge>}<Button variant="outline" size="sm" onClick={() => openLinkPanel(student.id)}>{linked ? 'Add another parent' : 'Link parent'}</Button></div>
           </Card>
         )
       })}</div>}

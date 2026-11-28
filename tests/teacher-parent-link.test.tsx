@@ -47,6 +47,16 @@ describe('TeacherStudents parent name creation and linking', () => {
     expect(useStore.getState().activeFocus?.studentId).toBe('u_meera')
   })
 
+  it('adds another named parent from the linked student row', async () => {
+    render(<MemoryRouter><TeacherStudents /></MemoryRouter>)
+    const row = screen.getByText(/Parent: Rohit Sharma/).parentElement!.parentElement!
+    fireEvent.click(within(row).getByRole('button', { name: 'Add another parent' }))
+    expect((screen.getByLabelText('Student') as HTMLSelectElement).value).toBe('u_aarav')
+    fireEvent.change(screen.getByLabelText('Parent name'), { target: { value: '  Asha Thomas  ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add & link parent' }))
+    expect(await within(row).findByText(/Parent: Rohit Sharma, Asha Thomas/)).toBeTruthy()
+  })
+
   it('enables Link parent even when no parent accounts exist yet', async () => {
     useStore.setState((s) => ({
       users: s.users.filter((u) => u.role !== 'parent'),
