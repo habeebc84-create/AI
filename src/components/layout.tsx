@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, BookOpen, Timer, Bot, CalendarDays, BarChart3, Bell, Settings, User,
@@ -45,7 +45,7 @@ export function useTheme() {
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
     // Keep the browser chrome colour in step with the chosen theme, not just the OS setting.
-    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#15131E' : '#F8F5ED'))
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#101D2E' : '#F2F5F9'))
     try { localStorage.setItem('focused-ai-theme', dark ? 'dark' : 'light') } catch { /* Storage may be blocked in private browsing. */ }
   }, [dark])
   return { dark, toggle: () => setDark((d) => !d) }
@@ -375,6 +375,18 @@ export function AppShell() {
 export function PublicLayout({ children }: { children: ReactNode }) {
   const { dark, toggle } = useTheme()
   const [expanded, setExpanded] = useState(false)
+  const menuToggle = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!expanded) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setExpanded(false)
+        menuToggle.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [expanded])
   const { pathname } = useLocation()
   const user = useCurrentUser()
   useDocumentTitle(PUBLIC_TITLES[pathname] ?? 'Page not found')
@@ -392,7 +404,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-1.5">
             <button onClick={toggle} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'} className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-900/5 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-slate-100">{dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}</button>
             <Link to={user ? '/app' : '/login'} className="inline-flex h-9 items-center rounded-lg bg-slate-900 px-3.5 text-sm font-medium text-slate-50 transition-[background-color,transform] duration-200 hover:bg-slate-800 active:scale-[0.97] dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white">{user ? 'Workspace' : 'Log in'}</Link>
-            <button type="button" className="rounded-lg p-2 md:hidden" aria-label={expanded ? 'Close public menu' : 'Open public menu'} aria-expanded={expanded} aria-controls="mobile-public-navigation" onClick={() => setExpanded(!expanded)}>{expanded ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
+            <button ref={menuToggle} type="button" className="rounded-lg p-2 md:hidden" aria-label={expanded ? 'Close public menu' : 'Open public menu'} aria-expanded={expanded} aria-controls="mobile-public-navigation" onClick={() => setExpanded(!expanded)}>{expanded ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
           </div>
         </div>
         <nav id="mobile-public-navigation" hidden={!expanded} aria-label="Mobile public navigation" className="border-t border-slate-200 px-3 py-2 md:hidden dark:border-white/[0.07]">

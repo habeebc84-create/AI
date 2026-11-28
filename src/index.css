@@ -1,35 +1,33 @@
-@import "@fontsource-variable/fraunces/opsz.css";
-@import "@fontsource-variable/fraunces/opsz-italic.css";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* FocusEd's new "Field Notes" theme: violet ink, warm paper and brass. */
+/* Shared school workspace palette. */
 @theme {
-  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+  --font-display: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
 
   /* Chalk and green-ink neutral ramp */
-  --color-slate-50: #F5F8F4;
-  --color-slate-100: #EAF0E9;
-  --color-slate-200: #DCD8D2;
-  --color-slate-300: #B9C9BD;
-  --color-slate-400: #8CA094;
-  --color-slate-500: #68616C;
-  --color-slate-600: #524F5B;
-  --color-slate-700: #30463B;
-  --color-slate-800: #22372E;
-  --color-slate-900: #27243B;
-  --color-slate-950: #0D1C16;
+  --color-slate-50: #F6F8FB;
+  --color-slate-100: #E8EFF6;
+  --color-slate-200: #CDD9E4;
+  --color-slate-300: #AEBDCA;
+  --color-slate-400: #8195AA;
+  --color-slate-500: #50647A;
+  --color-slate-600: #394F65;
+  --color-slate-700: #324B61;
+  --color-slate-800: #213C56;
+  --color-slate-900: #162C45;
+  --color-slate-950: #0D2032;
 
   /* Primary: evergreen */
-  --color-royal-400: #C5BAFF;
-  --color-royal-500: #6754A5;
-  --color-royal-600: #53438E;
-  --color-royal-700: #423474;
+  --color-royal-400: #A5D8FF;
+  --color-royal-500: #216CBC;
+  --color-royal-600: #11569B;
+  --color-royal-700: #0C4279;
 
   /* Secondary: soft sage for charts and supporting accents */
   --color-cyan-50: #ECF5EF;
@@ -43,10 +41,10 @@
   --color-cyan-accent: #538F6B;
 
   /* Ink surfaces for dark mode (replaces navy) */
-  --color-navy-950: #15131E;
-  --color-navy-900: #211E2D;
-  --color-navy-800: #302B40;
-  --color-mist: #F8F5ED;
+  --color-navy-950: #101D2E;
+  --color-navy-900: #182B40;
+  --color-navy-800: #253B50;
+  --color-mist: #F2F5F9;
 
   --radius-xl: 0.625rem;
   --radius-2xl: 0.875rem;
@@ -59,21 +57,21 @@
 
 :root {
   color-scheme: light;
-  --paper: #F8F5ED;
+  --paper: #F2F5F9;
   --surface: #FFFFFF;
-  --ink: #27243B;
-  --rule: #DCD8D2;
-  --accent: #53438E;
-  --highlight: #F1D18A;
+  --ink: #162C45;
+  --rule: #CDD9E4;
+  --accent: #11569B;
+  --highlight: #A8EACC;
 }
 html.dark {
   color-scheme: dark;
-  --paper: #15131E;
-  --surface: #211E2D;
-  --ink: #ECF3EB;
-  --rule: #2B4034;
-  --accent: #C5BAFF;
-  --highlight: #66552D;
+  --paper: #101D2E;
+  --surface: #182B40;
+  --ink: #ECF4FC;
+  --rule: #344B60;
+  --accent: #A5D8FF;
+  --highlight: #265D50;
 }
 
 html { scroll-padding-top: 5rem; -webkit-text-size-adjust: 100%; }
@@ -86,7 +84,7 @@ body {
 }
 h1, h2, h3, h4 { font-family: var(--font-display); }
 
-/* Editorial weight for the serif: heavy weights look clumsy in Fraunces. */
+/* Shared heading hierarchy for public and signed-in screens. */
 .font-display, h1, h2, h3, h4 { letter-spacing: -0.012em; }
 .font-display.font-extrabold, h1.font-extrabold { font-weight: 540; letter-spacing: -0.026em; }
 .font-display.font-bold, h2.font-bold, h3.font-bold { font-weight: 560; }
@@ -112,7 +110,7 @@ a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
 /* Scrollbar */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: #B9C9BD; border-radius: 8px; border: 2px solid var(--paper); }
+::-webkit-scrollbar-thumb { background: #AEBDCA; border-radius: 8px; border: 2px solid var(--paper); }
 .dark ::-webkit-scrollbar-thumb { background: #385244; }
 
 /* Fine paper texture used sparingly on empty states and hero surfaces. */
@@ -184,11 +182,11 @@ select:not([multiple]):not([size]) {
 /* Dark mode: lift bare secondary text so it stays AA on ink surfaces
    (only where the element did not set its own dark colour). */
 @layer utilities {
-  .dark .text-slate-500:not([class*="dark:text-"]) { color: #9A9282; }
-  .dark .text-slate-400:not([class*="dark:text-"]) { color: #A6B8AA; }
+  .dark .text-slate-500:not([class*="dark:text-"]) { color: #A4B6C9; }
+  .dark .text-slate-400:not([class*="dark:text-"]) { color: #BACBDC; }
   .dark .text-royal-500:not([class*="dark:text-"]),
   .dark .text-royal-600:not([class*="dark:text-"]),
-  .dark .hover\:text-royal-500:not([class*="dark:hover:text-"]):hover { color: #C5BAFF; }
+  .dark .hover\:text-royal-500:not([class*="dark:hover:text-"]):hover { color: #A5D8FF; }
 }
 
 /* Web interface guideline polish */
@@ -226,33 +224,33 @@ dialog { overscroll-behavior: contain; }
 
 /* App-wide library navigation: a stable evergreen rail in both themes. */
 .workspace-sidebar {
-  color: #ECF3EB;
-  background: #32294E;
+  color: #ECF4FC;
+  background: #12324C;
   border-color: rgb(255 255 255 / 0.1);
 }
-.dark .workspace-sidebar { background: #231D36; }
+.dark .workspace-sidebar { background: #0D2239; }
 .workspace-sidebar .text-slate-500,
-.workspace-sidebar .text-slate-600 { color: #B4C8BA; }
+.workspace-sidebar .text-slate-600 { color: #C2D5E3; }
 .workspace-sidebar .text-slate-900,
 .workspace-sidebar [class~="dark:text-slate-50"],
-.workspace-sidebar [class~="text-slate-800"] { color: #F5F8F4; }
+.workspace-sidebar [class~="text-slate-800"] { color: #F6F8FB; }
 .workspace-sidebar .text-royal-600,
-.workspace-sidebar [class~="dark:text-royal-400"] { color: #F1D18A; }
+.workspace-sidebar [class~="dark:text-royal-400"] { color: #A8EACC; }
 .workspace-sidebar .border-slate-200,
 .workspace-sidebar [class~="dark:border-white/[0.07]"] { border-color: rgb(255 255 255 / 0.14); }
 .workspace-sidebar .bg-white { background-color: rgb(255 255 255 / 0.12); }
 .workspace-sidebar a[aria-current="page"] { color: #FFFFFF; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); }
-.workspace-sidebar a[aria-current="page"] span:first-child { background: #F1D18A; }
+.workspace-sidebar a[aria-current="page"] span:first-child { background: #A8EACC; }
 .workspace-sidebar button:hover,
 .workspace-sidebar a:not([aria-current="page"]):hover { background-color: rgb(255 255 255 / 0.08); }
-.workspace-sidebar .workspace-logo-mark rect { fill: #ECF3EB; }
-.workspace-sidebar .workspace-logo-mark path { stroke: #32294E; }
-.dark .workspace-sidebar .workspace-logo-mark path { stroke: #231D36; }
-.workspace-sidebar .workspace-logo-mark circle { fill: #F1D18A; }
+.workspace-sidebar .workspace-logo-mark rect { fill: #ECF4FC; }
+.workspace-sidebar .workspace-logo-mark path { stroke: #12324C; }
+.dark .workspace-sidebar .workspace-logo-mark path { stroke: #0D2239; }
+.workspace-sidebar .workspace-logo-mark circle { fill: #A8EACC; }
 
 /* Brass is reserved for high-value interactions and completion details. */
 .theme-brass { color: #76520D; }
-.dark .theme-brass { color: #F1D18A; }
+.dark .theme-brass { color: #A8EACC; }
 ::view-transition-new(public-header) { animation: none; }
 
 
@@ -282,21 +280,28 @@ dialog { overscroll-behavior: contain; }
 }
 .study-desk {
   min-width: 0;
-  background: #32294e;
-  border-radius: .5rem;
-  border-inline-start: .65rem solid #c5b5e9;
-  padding: clamp(.8rem, 2.8vw, 2rem);
+  overflow: hidden;
+  border-radius: 1.25rem;
+  border: 1px solid var(--rule);
+  background: var(--surface);
+  box-shadow: 0 18px 44px -28px #10375180;
 }
 .desk-caption {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .6rem;
-  color: #fff;
-  font: 600 1.45rem var(--font-display);
-  padding-bottom: 1.1rem;
+  display: flex; align-items: center; flex-wrap: wrap; gap: .65rem;
+  padding: 1.45rem; background: #12324c; color: white;
+  font: 650 1.55rem var(--font-display);
 }
-.desk-caption span { margin-left: auto; color: #e4dcf3; font: .74rem var(--font-mono); }
+.desk-caption svg { color: #a8eacc; }
+.desk-caption span { margin-left: auto; font: .75rem var(--font-mono); color: #c4dce9; }
+.studio-agenda { margin: 0; padding: .4rem 1.4rem; }
+.studio-agenda li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .9rem; padding: 1.35rem 0; }
+.studio-agenda li + li { border-top: 1px solid var(--rule); }
+.studio-agenda time, .studio-agenda li > span { font: .76rem var(--font-mono); color: var(--ink); }
+.studio-agenda li > div { border-inline-start: 3px solid #38867a; padding-inline-start: .85rem; }
+.studio-agenda li:nth-child(2) > div { border-color: #5688c5; }
+.studio-agenda li:nth-child(3) > div { border-color: #c18a46; }
+.studio-agenda p { font-size: .78rem; color: var(--accent); }
+.studio-agenda strong { font-weight: 600; }
 .study-tools { border-bottom: 1px solid var(--rule); }
 .study-tools h2 { margin-top: 1rem; }
 .study-tools svg { color: var(--accent); }
@@ -308,8 +313,18 @@ nav[aria-label="Public navigation"] a[aria-current="page"] { box-shadow: inset 0
   .study-cover { grid-template-columns: 1fr 1fr; }
   .auth-spread { grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); }
 }
+
+.studio-page-heading {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-inline-start: .32rem solid var(--accent);
+  border-radius: 1rem;
+  padding: clamp(1rem, 2.6vw, 2rem);
+}
+.studio-card { box-shadow: 0 3px 12px -9px #0c263c55; }
+.study-tools { padding-inline: 1rem; }
+.auth-reference { border-radius: 1rem; border: 1px solid var(--rule); }
 @media (max-width: 36rem) {
-  .study-desk .grid-cols-5 { grid-template-columns: 1fr 1fr; }
-  .study-desk .grid-cols-5 > div { grid-column: auto; padding: .8rem; }
-  .study-desk .grid-cols-5 svg { display: none; }
+  .studio-agenda { padding-inline: .85rem; }
+  .studio-agenda li { gap: .55rem; }
 }

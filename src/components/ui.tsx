@@ -67,7 +67,7 @@ export function LinkButton({ variant, size, className, ...props }: ButtonStyle &
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-slate-200/90 bg-white dark:border-white/[0.07] dark:bg-navy-900 ${className}`}>{children}</div>
+  return <div className={`studio-card rounded-2xl border border-slate-200/90 bg-white dark:border-white/[0.07] dark:bg-navy-900 ${className}`}>{children}</div>
 }
 
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
@@ -190,7 +190,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
 
 export function PageHeader({ title, sub, action }: { title: string; sub?: string; action?: React.ReactNode }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-6 dark:border-white/[0.07]">
+    <div className="studio-page-heading mb-6 flex flex-wrap items-center justify-between gap-4">
       <div className="min-w-0 wrap-anywhere">
         <h1 className="font-display text-3xl font-extrabold leading-[1.05] sm:text-[2.5rem]">{title}</h1>
         {sub && <p className="mt-2 max-w-2xl text-[15px] text-slate-600 dark:text-slate-400">{sub}</p>}
