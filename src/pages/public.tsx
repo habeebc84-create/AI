@@ -7,46 +7,19 @@ import { runAction } from '../lib/laptop'
 import { useStore, demoAccounts, DEMO_PASSWORD, DEMO_MODE } from '../lib/store'
 
 function SampleDesk() {
-  // Static illustration of the student workspace. Clearly labelled as sample data.
+  const blocks = [
+    { time: '09:00', subject: 'History', task: 'French Revolution notes', minutes: 30 },
+    { time: '09:45', subject: 'Science', task: 'Photosynthesis results table', minutes: 40 },
+    { time: '10:40', subject: 'Computing', task: 'Python loops practice', minutes: 25 },
+  ]
   return (
-    <figure className="study-desk" aria-label="Sample view of the student workspace">
-      <figcaption className="desk-caption"><BookOpen size={21} aria-hidden="true" />Student desk <span>Sample workspace</span></figcaption>
-      <div className="stagger space-y-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_24px_48px_-32px_rgb(28_26_23/0.45)] dark:border-white/[0.08] dark:bg-navy-900">
-          <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-royal-600 dark:text-royal-400">Next up · History</p>
-          <p className="mt-2 font-display text-xl font-semibold leading-snug">The French Revolution — Short Notes</p>
-          <div className="mt-3 flex items-center gap-3 text-xs text-slate-500">
-            <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />Due tomorrow</span><span>15 marks</span>
-          </div>
-        </div>
-        <div className="grid grid-cols-5 gap-3">
-          <div className="col-span-3 flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-navy-900">
-            <svg viewBox="0 0 64 64" className="h-16 w-16 shrink-0 -rotate-90" aria-hidden="true">
-              <circle cx="32" cy="32" r="27" fill="none" strokeWidth="5" className="stroke-slate-200 dark:stroke-white/10" />
-              <circle cx="32" cy="32" r="27" fill="none" strokeWidth="5" strokeLinecap="round" strokeDasharray="169.6" strokeDashoffset="52" className="stroke-royal-500 dark:stroke-royal-400" />
-            </svg>
-            <div><p className="tabular font-display text-3xl font-semibold leading-none">17:24</p><p className="mt-1.5 text-xs text-slate-500">Focus session</p></div>
-          </div>
-          <div className="col-span-2 rounded-2xl border border-slate-200 bg-slate-900 p-5 text-slate-50 dark:border-white/[0.08] dark:bg-slate-100 dark:text-slate-900">
-            <p className="tabular font-display text-3xl font-semibold leading-none">3h 35m</p><p className="mt-1.5 text-xs opacity-70">Focused this week</p>
-          </div>
-        </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/[0.08] dark:bg-navy-900">
-          <p className="text-xs font-medium text-slate-500">Study plan · Monday</p>
-          <ul className="mt-3 space-y-2.5 text-sm">
-            {[['French Revolution notes', '30 min', true], ['Photosynthesis results table', '40 min', false], ['Python loops practice', '25 min', false]].map(([t, m, done]) => (
-              <li key={t as string} className="flex items-center gap-3">
-                <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border ${done ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900' : 'border-slate-300 dark:border-slate-600'}`} aria-hidden="true">
-                  {done && <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none" stroke="currentColor" strokeWidth="2"><path d="M2.5 6.5l2.2 2L9.5 3.5" /></svg>}
-                </span>
-                <span className={done ? 'text-slate-500 line-through decoration-slate-400' : ''}>{t}</span>
-                <span className="ml-auto font-mono text-xs text-slate-500">{m}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
+    <figure className="study-desk" aria-label="Sample student timetable">
+      <figcaption className="desk-caption"><CalendarDays aria-hidden="true" size={22} /> Monday <span>Sample study plan</span></figcaption>
+      <ol className="studio-agenda">
+        {blocks.map(({ time, subject, task, minutes }) => (
+          <li key={time}><time>{time}</time><div><p>{subject}</p><strong>{task}</strong></div><span>{minutes} min</span></li>
+        ))}
+      </ol>
     </figure>
   )
 }
