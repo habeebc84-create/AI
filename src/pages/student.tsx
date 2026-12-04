@@ -4,13 +4,13 @@ import { Notifications } from '../components/notifications'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   BookOpen, Timer, Bot, CalendarDays, BarChart3, Play, Pause, CheckCircle2,
-  Clock, Download, Send, Plus, Trash2, Sparkles, AlertTriangle, FileText, Search, Bell,
+  Clock, Download, Send, Plus, Trash2, Sparkles, AlertTriangle, FileText, Search, Bell, Camera,
 } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, CartesianGrid } from 'recharts'
 import { PdfPreview } from '../components/pdf-preview'
 import { FOCUS_LOSS_LIMIT, useStore, useCurrentUser, DEMO_MODE } from '../lib/store'
 import { PageHeader, Button, LinkButton, Card, Input, Label, Textarea, Select, Badge, statusBadge, ProgressRing, EmptyState, Modal, toast } from '../components/ui'
-import { completionRate, localDateKey, fmtDate, fmtDateTime, formatDuration, formatMinutes, minsUntil, validateUploadFile, buildStudyPlan, uid, activeElapsedMs, readFileAsDataUrl, saveStoredFile, formatFileSize, MAX_STORED_FILE_BYTES, type StoredFile } from '../lib/utils'
+import { completionRate, localDateKey, fmtDate, fmtDateTime, formatDuration, formatMinutes, minsUntil, validateUploadFile, buildStudyPlan, uid, activeElapsedMs, readFileAsDataUrl, saveStoredFile, formatFileSize, ALLOWED_FILE_TYPES, MAX_STORED_FILE_BYTES, type StoredFile } from '../lib/utils'
 import { generateQuiz, type TutorLevel } from '../lib/ai'
 import { REFERENCE_BOOKS } from '../lib/reference'
 import type { Assignment, User } from '../lib/types'
@@ -187,6 +187,26 @@ export function StudentAssignmentDetail() {
   return <AssignmentDetailForm key={id} id={id} />
 }
 
+async function resizeAnswerPhoto(file: File): Promise<Blob> {
+  const photo = await createImageBitmap(file)
+  try {
+    const canvas = document.createElement('canvas')
+    const scale = Math.min(1, 1800 / Math.max(photo.width, photo.height))
+    canvas.width = Math.max(1, Math.round(photo.width * scale))
+    canvas.height = Math.max(1, Math.round(photo.height * scale))
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Photo resizing is unavailable.')
+    context.fillStyle = '#fff'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.drawImage(photo, 0, 0, canvas.width, canvas.height)
+    const resized = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85))
+    if (!resized || resized.type !== 'image/jpeg' || resized.size > MAX_STORED_FILE_BYTES) throw new Error('Could not resize the photo.')
+    return resized
+  } finally {
+    photo.close()
+  }
+}
+
 function AssignmentDetailForm({ id }: { id?: string }) {
   const user = useCurrentUser()!
   const { assignments, submissions, studyPlans, saveStudyPlan } = useStore()
@@ -194,7 +214,9 @@ function AssignmentDetailForm({ id }: { id?: string }) {
   const [text, setText] = useState('')
   const [files, setFiles] = useState<StoredFile[]>([])
   const [error, setError] = useState('')
-  const [fileNote, setFileNote] = useState('')
+  const [readingFiles, setReadingFiles] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const cameraInput = useRef<HTMLInputElement>(null)
   const [saved, setSaved] = useState(false)
   const a = assignments.find((x) => x.id === id && x.classId === user.classId)
   const existing = submissions.find((s) => s.assignmentId === id && s.studentId === user.id)
@@ -205,38 +227,65 @@ function AssignmentDetailForm({ id }: { id?: string }) {
   const late = new Date() > new Date(a.dueAt)
   const locked = Boolean(existing?.submittedAt && !existing.returnedForRevision)
   const downloadAttachment = (f: StoredFile) => saveStoredFile(f, `${a.title}\n${a.subject} · ${a.description}\n\nInstructions:\n${a.instructions}\n\n(Sample attachment: the teacher's original file is not stored, so this note was generated from the assignment record.)`)
-  const onFiles = async (fl: FileList | null) => {
-    if (!fl) return
+  const busy = readingFiles || saving
+  const onFiles = async (input: HTMLInputElement) => {
+    const selected = Array.from(input.files ?? [])
+    input.value = ''
+    if (!selected.length || busy || locked) return
     setError('')
-    if (!DEMO_MODE && (files.length + fl.length > 3 || Array.from(fl).some((file) => file.size > MAX_STORED_FILE_BYTES))) {
-      setError('Attach up to three supported files, each up to 2 MB.')
+    if (files.length + selected.length > 3) {
+      setError('Attach up to three files or photos.')
       return
     }
-    for (const f of Array.from(fl)) {
-      const err = validateUploadFile(f)
-      if (err) { setError(err); return }
-      // File contents are stored on this computer with the submission, so
-      // your teacher downloads the real file. Over the local cap, the file
-      // is listed only and the teacher is told its contents were not stored.
-      if (f.size <= MAX_STORED_FILE_BYTES) {
-        try {
-          const dataUrl = await readFileAsDataUrl(f)
-          setFiles((prev) => [...prev, { name: f.name, size: f.size, type: f.type, dataUrl }])
-        } catch {
-          setError(`Could not read “${f.name}” on this computer.`)
-          return
-        }
-      } else {
-        setFiles((prev) => [...prev, { name: f.name, size: f.size, type: f.type }])
-        setFileNote(`“${f.name}” is listed only — over 2 MB, its contents are not stored on this computer.`)
+    for (const file of selected) {
+      const problem = validateUploadFile(file)
+      if (problem) { setError(problem); return }
+      if (file.size === 0 || (file.size > MAX_STORED_FILE_BYTES && !file.type.startsWith('image/'))) {
+        setError(`“${file.name}” must contain data and be 2 MB or smaller.`)
+        return
       }
     }
+    setReadingFiles(true)
+    try {
+      const attachments = await Promise.all(selected.map(async (file): Promise<StoredFile> => {
+        try {
+          const contents = file.size > MAX_STORED_FILE_BYTES ? await resizeAnswerPhoto(file) : file
+          const name = contents === file ? file.name : file.name.replace(/\.[^.]+$/, '') + '.jpg'
+          return { name, size: contents.size, type: contents.type, dataUrl: await readFileAsDataUrl(contents) }
+        } catch {
+          throw new Error(`Could not attach “${file.name}”. Try saving it as a supported file under 2 MB.`)
+        }
+      }))
+      setFiles((previous) => [...previous, ...attachments])
+      setSaved(false)
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : 'Could not read the selected files.')
+    } finally {
+      setReadingFiles(false)
+    }
   }
-  const submit = async () => {
-    const r = await runAction('submitAssignment', a.id, user.id, text, files)
-    if (!r.ok) { setError(r.error ?? 'Could not submit.'); return }
-    toast(r.late ? (a.latePolicy === 'accept-penalty' ? 'Submitted late — penalty policy applies.' : 'Assignment submitted late.') : 'Assignment submitted successfully!')
-    navigate('/student/submissions')
+  const saveAnswer = async (action: 'saveDraft' | 'submitAssignment') => {
+    if (busy || locked) return
+    setError('')
+    setSaved(false)
+    if (action === 'submitAssignment' && !text.trim() && !files.some((file) => file.dataUrl || file.downloadUrl)) {
+      setError('Write an answer or attach a file or photo before submitting.')
+      return
+    }
+    setSaving(true)
+    try {
+      const result = await runAction(action, a.id, user.id, text, files)
+      if (!result.ok) { setError(result.error ?? 'Could not save your answer.'); return }
+      if (action === 'saveDraft') {
+        setSaved(true)
+        toast('Draft saved.')
+        return
+      }
+      toast('late' in result && result.late ? (a.latePolicy === 'accept-penalty' ? 'Submitted late — penalty policy applies.' : 'Assignment submitted late.') : 'Assignment submitted successfully!')
+      navigate('/student/submissions')
+    } finally {
+      setSaving(false)
+    }
   }
   const breakIntoTasks = () => {
     const due = new Date(a.dueAt)
@@ -286,20 +335,33 @@ function AssignmentDetailForm({ id }: { id?: string }) {
         <Card className="p-6">
           <h2 className="font-display font-bold">Your submission</h2>
           <p className="text-sm text-slate-500">Status: {existing?.status ?? 'not started'}{existing?.submittedAt ? ` · submitted ${fmtDateTime(existing.submittedAt)}` : ''}</p>
-          <div className="mt-4"><Label htmlFor="submission-response">Text response</Label><Textarea id="submission-response" rows={8} disabled={locked} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write your answer here…" /></div>
-          <div className="mt-4"><Label htmlFor="student-demo-mode-attach-files-pdf-docx-">{DEMO_MODE ? 'Attach files (PDF, DOCX, images, text — up to 2 MB of content per file)' : 'Attach up to three supported files, 2 MB each'}</Label><Input id="student-demo-mode-attach-files-pdf-docx-" type="file" disabled={locked} multiple onChange={(e) => void onFiles(e.target.files)} aria-label="Attach files" /></div>
-          {files.map((f) => (<p key={f.name} className="mt-1 flex items-center justify-between text-sm"><span className="flex items-center gap-1"><FileText className="h-4 w-4" /> {f.name} <span className="text-xs text-slate-500">({(f.dataUrl || f.downloadUrl) ? 'stored' : 'listed only'})</span></span><button disabled={locked} onClick={() => setFiles(files.filter((x) => x.name !== f.name))} aria-label={`Remove ${f.name}`}><Trash2 className="h-4 w-4 text-rose-500" /></button></p>))}
-          {fileNote && <p className="mt-2 text-xs text-slate-500">{fileNote}</p>}
+          <div className="mt-4"><Label htmlFor="submission-response">Text response</Label><Textarea id="submission-response" rows={8} disabled={locked || saving} value={text} onChange={(e) => { setText(e.target.value); setSaved(false) }} placeholder="Write your answer here…" /></div>
+          <div className="mt-4">
+            <Label htmlFor="submission-files">Upload answer files or photos</Label>
+            <Input id="submission-files" type="file" multiple accept={ALLOWED_FILE_TYPES.join(',')} disabled={locked || busy} onChange={(e) => void onFiles(e.currentTarget)} aria-describedby="submission-file-help" />
+            <input ref={cameraInput} type="file" hidden accept="image/jpeg,image/png,image/webp" capture="environment" disabled={locked || busy} onChange={(e) => void onFiles(e.currentTarget)} />
+            <Button type="button" className="mt-2" variant="outline" disabled={locked || busy} onClick={() => cameraInput.current?.click()}><Camera className="h-4 w-4" aria-hidden="true" /> Take a photo</Button>
+            <p id="submission-file-help" className="mt-2 text-xs text-slate-500">Attach up to three files. PDF, Word and text files can be up to 2 MB each. JPEG, PNG and WebP photos up to 10 MB are resized if needed.</p>
+            {readingFiles && <p role="status" className="mt-2 text-sm text-slate-500">Preparing attachments…</p>}
+          </div>
+          {files.length > 0 && <ul className="mt-3 space-y-2">
+            {files.map((file, index) => (
+              <li key={file.downloadUrl ?? `${file.name}-${index}`} className="flex min-w-0 items-center justify-between gap-2 text-sm">
+                <span className="flex min-w-0 items-center gap-2">
+                  {file.dataUrl && file.type.startsWith('image/')
+                    ? <img src={file.dataUrl} alt="" className="h-10 w-10 shrink-0 rounded object-cover" />
+                    : <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                  <span className="break-all">{file.name} <span className="text-xs text-slate-500">({file.dataUrl || file.downloadUrl ? formatFileSize(file.size) : 'file contents unavailable'})</span></span>
+                </span>
+                {!locked && <button type="button" disabled={busy} onClick={() => { setFiles((previous) => previous.filter((_, i) => i !== index)); setSaved(false); setError('') }} aria-label={`Remove ${file.name}`}><Trash2 className="h-4 w-4 text-rose-500" /></button>}
+              </li>
+            ))}
+          </ul>}
           {error && <p className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-900/30" role="alert">{error}</p>}
-          {saved && <p className="mt-3 text-sm text-emerald-600">Draft saved.</p>}
+          {saved && <p className="mt-3 text-sm text-emerald-600" role="status">Draft saved.</p>}
           <div className="mt-4 flex gap-2">
-            <Button variant="outline" disabled={locked} onClick={async () => {
-              const result = await runAction('saveDraft', a.id, user.id, text, files)
-              setSaved(result.ok)
-              setError(result.error ?? '')
-              if (result.ok) toast('Draft saved.')
-            }}>Save draft</Button>
-            <Button disabled={locked} onClick={submit}><Send className="h-4 w-4" /> Submit</Button>
+            <Button variant="outline" disabled={locked || busy} onClick={() => void saveAnswer('saveDraft')}>Save draft</Button>
+            <Button disabled={locked || busy} onClick={() => void saveAnswer('submitAssignment')}><Send className="h-4 w-4" /> Submit</Button>
           </div>
           <p className="mt-3 text-xs text-slate-500">Submitting confirms this is your own work. Late submissions follow the policy shown above.</p>
         </Card>
@@ -409,6 +471,7 @@ function FocusAssessmentWorkspace({ user }: { user: User }) {
           <Button disabled={!selected || Boolean(existing?.submittedAt && !existing.returnedForRevision)} onClick={async () => { if (!selected) return; const result = await runAction('saveDraft', selected.id, user.id, answer, existing?.files ?? [])
             if (!result.ok) { toast(result.error ?? 'Could not save draft.', 'error'); return }
             toast('Draft saved — it appears under Submissions.') }}>Save draft</Button>
+          {selected && (!existing?.submittedAt || existing.returnedForRevision) && <LinkButton variant="outline" to={`/student/assignments/${selected.id}`}>Upload a file or photo</LinkButton>}
           {existing?.submittedAt && !existing.returnedForRevision && <span className="text-xs text-slate-500">Submitted work can be edited after your teacher returns it for revision.</span>}
         </div>
       </Card>
